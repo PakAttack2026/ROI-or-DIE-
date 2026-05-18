@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PakDocs ROI Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1a2e;
+    --ink-soft: #3d3d5c;
+    --ink-muted: #7a7a9a;
+    --gold: #c8963c;
+    --gold-light: #e8b96a;
+    --gold-pale: #fdf6e8;
+    --cream: #faf8f4;
+    --white: #ffffff;
+    --border: #e2ddd6;
+    --conservative: #5a8f6a;
+    --expected: #c8963c;
+    --aggressive: #c45c3a;
+    --shadow-sm: 0 2px 8px rgba(26,26,46,0.06);
+    --shadow-md: 0 8px 32px rgba(26,26,46,0.1);
+    --shadow-lg: 0 20px 60px rgba(26,26,46,0.14);
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--ink);
+    padding: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -80px;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(200,150,60,0.18) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .header-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 48px 32px 44px;
+    display: flex;
+    align-items: flex-end;
+    gap: 32px;
+    flex-wrap: wrap;
+  }
+  .header-logo {
+    font-family: 'Libre Baskerville', serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--gold);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+  }
+  .header-logo .dot {
+    width: 6px; height: 6px;
+    background: var(--gold);
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .header-title-block { flex: 1; min-width: 240px; }
+  .header-title {
+    font-family: 'Libre Baskerville', serif;
+    font-size: clamp(28px, 4vw, 42px);
+    font-weight: 700;
+    color: var(--white);
+    line-height: 1.15;
+    margin-bottom: 10px;
+  }
+  .header-title em {
+    font-style: italic;
+    color: var(--gold-light);
+  }
+  .header-subtitle {
+    font-size: 14px;
+    color: rgba(255,255,255,0.55);
+    font-weight: 300;
+    letter-spacing: 0.04em;
+  }
+
+  /* MAIN LAYOUT */
+  .main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* CARD */
+  .card {
+    background: var(--white);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    padding: 36px 36px 32px;
+    margin-bottom: 28px;
+  }
+
+  .card-title {
+    font-family: 'Libre Baskerville', serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .card-desc {
+    font-size: 13px;
+    color: var(--ink-muted);
+    margin-bottom: 28px;
+    line-height: 1.5;
+  }
+
+  /* GRID */
+  .input-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 20px 28px;
+  }
+
+  /* FIELD */
+  .field { display: flex; flex-direction: column; gap: 7px; }
+  .field label {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ink-soft);
+    line-height: 1.4;
+  }
+  .field .hint {
+    font-size: 11px;
+    color: var(--ink-muted);
+    margin-top: -3px;
+  }
+  .field input[type="number"] {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink);
+    background: var(--cream);
+    transition: border-color 0.18s, box-shadow 0.18s;
+    -moz-appearance: textfield;
+    outline: none;
+  }
+  .field input[type="number"]::-webkit-inner-spin-button,
+  .field input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .field input[type="number"]:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(200,150,60,0.14);
+    background: var(--white);
+  }
+  .field .prefix-wrap {
+    position: relative;
+  }
+  .field .prefix-wrap .prefix {
+    position: absolute;
+    left: 13px; top: 50%;
+    transform: translateY(-50%);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    pointer-events: none;
+  }
+  .field .prefix-wrap input { padding-left: 26px; }
+
+  /* CALCULATE BUTTON */
+  .btn-calculate {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    padding: 16px 28px;
+    background: var(--ink);
+    color: var(--white);
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.12s;
+    margin-top: 8px;
+  }
+  .btn-calculate:hover { background: #2d2d4a; }
+  .btn-calculate:active { transform: scale(0.99); }
+  .btn-calculate .arrow {
+    font-size: 18px;
+    transition: transform 0.2s;
+  }
+  .btn-calculate:hover .arrow { transform: translateX(4px); }
+
+  /* RESULTS */
+  #results {
+    display: none;
+    animation: fadeUp 0.4s ease both;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* SCENARIO TOGGLE */
+  .scenario-toggle {
+    display: flex;
+    background: var(--cream);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+    gap: 4px;
+    margin-bottom: 32px;
+    width: fit-content;
+  }
+  .scenario-btn {
+    padding: 9px 22px;
+    border-radius: 7px;
+    border: none;
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .scenario-btn.active {
+    background: var(--white);
+    box-shadow: var(--shadow-sm);
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .scenario-btn[data-scenario="conservative"].active { color: var(--conservative); }
+  .scenario-btn[data-scenario="expected"].active { color: var(--expected); }
+  .scenario-btn[data-scenario="aggressive"].active { color: var(--aggressive); }
+
+  /* HERO METRICS */
+  .hero-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .metric-card {
+    border-radius: var(--radius);
+    padding: 24px 22px;
+    position: relative;
+    overflow: hidden;
+  }
+  .metric-card.primary {
+    background: var(--ink);
+    color: var(--white);
+  }
+  .metric-card.secondary {
+    background: var(--gold-pale);
+    border: 1.5px solid rgba(200,150,60,0.25);
+  }
+  .metric-card .m-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    opacity: 0.6;
+    margin-bottom: 10px;
+  }
+  .metric-card.primary .m-label { opacity: 0.55; }
+  .metric-card .m-value {
+    font-family: 'Libre Baskerville', serif;
+    font-size: clamp(26px, 4vw, 36px);
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .metric-card.primary .m-value { color: var(--gold-light); }
+  .metric-card.secondary .m-value { color: var(--ink); }
+  .metric-card .m-sub {
+    font-size: 12px;
+    opacity: 0.55;
+  }
+  .metric-card.primary .m-sub { color: rgba(255,255,255,0.55); }
+
+  /* BREAKDOWN TABLE */
+  .breakdown-card {
+    background: var(--white);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    margin-bottom: 28px;
+  }
+  .breakdown-header {
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .breakdown-header h3 {
+    font-family: 'Libre Baskerville', serif;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .breakdown-table { width: 100%; border-collapse: collapse; }
+  .breakdown-table th {
+    text-align: left;
+    padding: 11px 28px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    background: var(--cream);
+    border-bottom: 1px solid var(--border);
+  }
+  .breakdown-table td {
+    padding: 14px 28px;
+    font-size: 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--ink);
+  }
+  .breakdown-table tr:last-child td { border-bottom: none; }
+  .breakdown-table tr:hover td { background: rgba(200,150,60,0.04); }
+  .breakdown-table .row-label { font-weight: 400; color: var(--ink-soft); }
+  .breakdown-table .row-value { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  .breakdown-table .total-row td {
+    font-weight: 700;
+    background: var(--gold-pale);
+    color: var(--ink);
+    border-top: 2px solid rgba(200,150,60,0.3);
+    font-size: 15px;
+  }
+  .tag {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .tag-labor { background: rgba(90,143,106,0.12); color: var(--conservative); }
+  .tag-hard { background: rgba(200,150,60,0.15); color: #a07828; }
+
+  /* PAYBACK BAR */
+  .payback-section {
+    background: var(--white);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    padding: 28px 32px;
+    margin-bottom: 28px;
+  }
+  .payback-section h3 {
+    font-family: 'Libre Baskerville', serif;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 20px;
+  }
+  .payback-bar-wrap { position: relative; margin-bottom: 10px; }
+  .payback-bar-track {
+    height: 10px;
+    background: var(--cream);
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .payback-bar-fill {
+    height: 100%;
+    border-radius: 10px;
+    transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+  }
+  .payback-bar-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 7px;
+    font-size: 11.5px;
+    color: var(--ink-muted);
+  }
+  .payback-bar-labels strong { color: var(--ink); font-size: 13px; }
+
+  /* DISCLAIMER */
+  .disclaimer {
+    font-size: 12px;
+    color: var(--ink-muted);
+    text-align: center;
+    padding: 0 16px;
+    line-height: 1.7;
+    margin-top: 8px;
+  }
+  .disclaimer a { color: var(--gold); text-decoration: none; }
+  .disclaimer a:hover { text-decoration: underline; }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px) {
+    .card { padding: 24px 20px; }
+    .header-inner { padding: 36px 20px 32px; }
+    .breakdown-table th,
+    .breakdown-table td { padding: 12px 16px; }
+    .main { padding: 32px 16px 60px; }
+    .hero-metrics { grid-template-columns: 1fr 1fr; }
+    .scenario-toggle { width: 100%; }
+    .scenario-btn { flex: 1; text-align: center; padding: 9px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-inner">
+    <div class="header-logo">
+      <span class="dot"></span>
+      PakDocs
+    </div>
+    <div class="header-title-block">
+      <h1 class="header-title">Document Management<br><em>ROI Calculator</em></h1>
+      <p class="header-subtitle">Oil &amp; Gas · NAICS 211 · Powered by industry benchmarks</p>
+    </div>
+  </div>
+</header>
+
+<main class="main">
+
+  <!-- VOLUME INPUTS -->
+  <div class="section-label">Step 1 — Volume &amp; Activity</div>
+  <div class="card">
+    <h2 class="card-title">Document Volume</h2>
+    <p class="card-desc">Tell us how many documents your team processes and retrieves each month. This includes AP invoices, JIBs, AFEs, revenue statements, contracts, land/lease docs, and similar.</p>
+    <div class="input-grid">
+      <div class="field">
+        <label>Documents processed per month</label>
+        <span class="hint">AP invoices, JIBs, AFEs, contracts, etc.</span>
+        <input type="number" id="docs_per_month" value="2000" min="0">
+      </div>
+      <div class="field">
+        <label>Avg. times each document is retrieved / viewed</label>
+        <span class="hint">Approvals, partner questions, audits, etc.</span>
+        <input type="number" id="retrieval_times" value="1.5" min="0" step="0.1">
+      </div>
+      <div class="field">
+        <label>Minutes to file / index one document <em>today</em></label>
+        <span class="hint">Scanning, naming, storing, tagging</span>
+        <input type="number" id="mins_file" value="3" min="0" step="0.5">
+      </div>
+      <div class="field">
+        <label>Minutes to find / retrieve one document <em>today</em></label>
+        <span class="hint">Locating backup for invoice, JIB line item, etc.</span>
+        <input type="number" id="mins_retrieve" value="4" min="0" step="0.5">
+      </div>
+      <div class="field">
+        <label>Minutes to route / approve / share one document</label>
+        <span class="hint">Workflow, email chains, manual hand-offs</span>
+        <input type="number" id="mins_route" value="2" min="0" step="0.5">
+      </div>
+      <div class="field">
+        <label>Vendor / partner status inquiries per month</label>
+        <span class="hint">"Where's my backup / statement?" calls &amp; emails</span>
+        <input type="number" id="inquiries_month" value="30" min="0">
+      </div>
+    </div>
+  </div>
+
+  <!-- LABOR INPUTS -->
+  <div class="section-label">Step 2 — Labor &amp; Hard Costs</div>
+  <div class="card">
+    <h2 class="card-title">Labor Rate &amp; Overhead</h2>
+    <p class="card-desc">Your fully loaded hourly rate (salary + benefits + overhead). The default uses the BLS average for Oil &amp; Gas Extraction (NAICS 211). Hard cost fields capture printing, storage, and audit time.</p>
+    <div class="input-grid">
+      <div class="field">
+        <label>Fully loaded hourly rate ($/hr)</label>
+        <span class="hint">Default: BLS NAICS 211 avg — $50.62/hr</span>
+        <div class="prefix-wrap">
+          <span class="prefix">$</span>
+          <input type="number" id="hourly_rate" value="50.62" min="0" step="0.01">
+        </div>
+      </div>
+      <div class="field">
+        <label>Number of employees involved</label>
+        <span class="hint">For narrative context only</span>
+        <input type="number" id="num_employees" value="5" min="1">
+      </div>
+      <div class="field">
+        <label>Printing / copying cost per document</label>
+        <span class="hint">Paper, toner, admin per doc</span>
+        <div class="prefix-wrap">
+          <span class="prefix">$</span>
+          <input type="number" id="print_cost" value="0.05" min="0" step="0.01">
+        </div>
+      </div>
+      <div class="field">
+        <label>Offsite / on-site storage cost per month</label>
+        <span class="hint">Boxes, cabinets, storage vendor</span>
+        <div class="prefix-wrap">
+          <span class="prefix">$</span>
+          <input type="number" id="storage_cost" value="150" min="0">
+        </div>
+      </div>
+      <div class="field">
+        <label>Audit / land / ops document-hunting hours per year</label>
+        <span class="hint">Hours spent chasing docs at audit time</span>
+        <input type="number" id="audit_hours" value="120" min="0">
+      </div>
+      <div class="field">
+        <label>Minutes per vendor inquiry to locate &amp; respond</label>
+        <span class="hint">Time to find &amp; send each backup/status doc</span>
+        <input type="number" id="mins_per_inquiry" value="10" min="0" step="0.5">
+      </div>
+    </div>
+  </div>
+
+  <!-- CALCULATE -->
+  <button class="btn-calculate" onclick="calculate()">
+    Calculate My ROI <span class="arrow">→</span>
+  </button>
+
+  <!-- RESULTS SECTION -->
+  <div id="results">
+    <br>
+    <div class="section-label">Your ROI Results</div>
+
+    <!-- Scenario Toggle -->
+    <div class="scenario-toggle">
+      <button class="scenario-btn active" data-scenario="conservative" onclick="setScenario('conservative', this)">Conservative</button>
+      <button class="scenario-btn" data-scenario="expected" onclick="setScenario('expected', this)">Expected</button>
+      <button class="scenario-btn" data-scenario="aggressive" onclick="setScenario('aggressive', this)">Aggressive</button>
+    </div>
+
+    <!-- Hero Metrics -->
+    <div class="hero-metrics">
+      <div class="metric-card primary">
+        <div class="m-label">Net Annual Benefit</div>
+        <div class="m-value" id="r-net-benefit">—</div>
+        <div class="m-sub">after solution cost</div>
+      </div>
+      <div class="metric-card secondary">
+        <div class="m-label">Total Annual Savings</div>
+        <div class="m-value" id="r-total-savings">—</div>
+        <div class="m-sub">before solution cost</div>
+      </div>
+      <div class="metric-card secondary">
+        <div class="m-label">Return on Investment</div>
+        <div class="m-value" id="r-roi">—</div>
+        <div class="m-sub">first-year ROI</div>
+      </div>
+      <div class="metric-card secondary">
+        <div class="m-label">Payback Period</div>
+        <div class="m-value" id="r-payback">—</div>
+        <div class="m-sub">months to break even</div>
+      </div>
+    </div>
+
+    <!-- Payback Bar -->
+    <div class="payback-section">
+      <h3>Payback Timeline</h3>
+      <div class="payback-bar-wrap">
+        <div class="payback-bar-track">
+          <div class="payback-bar-fill" id="payback-bar" style="width:0%; background: var(--gold);"></div>
+        </div>
+        <div class="payback-bar-labels">
+          <span>Month 0</span>
+          <span><strong id="payback-bar-label">—</strong> break-even</span>
+          <span>Month 12</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Savings Breakdown -->
+    <div class="breakdown-card">
+      <div class="breakdown-header">
+        <h3>Savings Breakdown</h3>
+      </div>
+      <table class="breakdown-table">
+        <thead>
+          <tr>
+            <th style="width:60%">Savings Category</th>
+            <th style="text-align:right; width:20%">Type</th>
+            <th style="text-align:right; width:20%">Annual Value</th>
+          </tr>
+        </thead>
+        <tbody id="breakdown-body"></tbody>
+      </table>
+    </div>
+
+    <p class="disclaimer">
+      Results are estimates based on the inputs you provided and industry benchmark assumptions (BLS NAICS 211, Ardent Partners 2024). Actual savings will vary. Labor savings assume reallocated productive time, not headcount reduction.
+      <br>Contact your PakDocs representative to review your personalized analysis.
+    </p>
+  </div>
+
+</main>
+
+<script>
+// ─── HIDDEN BACK-END ASSUMPTIONS ───────────────────────────────────────────
+const ASSUMPTIONS = {
+  // % reduction assumptions per scenario
+  reduction: {
+    conservative: {
+      filing:    0.15,
+      retrieval: 0.20,
+      routing:   0.10,
+      printing:  0.25,
+      storage:   0.25,
+      audit:     0.10,
+      inquiries: 0.10,
+    },
+    expected: {
+      filing:    0.25,
+      retrieval: 0.30,
+      routing:   0.20,
+      printing:  0.40,
+      storage:   0.40,
+      audit:     0.20,
+      inquiries: 0.20,
+    },
+    aggressive: {
+      filing:    0.70,
+      retrieval: 0.80,
+      routing:   0.60,
+      printing:  0.90,
+      storage:   0.90,
+      audit:     0.60,
+      inquiries: 0.60,
+    },
+  },
+  // Solution cost defaults (shown to reps, hidden from end-user form)
+  annualSubscription: 7500,
+  implementationCost: 5000,
+  amortizeYears: 1,
+};
+
+// ─── CALCULATION ENGINE ────────────────────────────────────────────────────
+let results = { conservative: {}, expected: {}, aggressive: {} };
+let currentScenario = 'conservative';
+
+function calculate() {
+  const v = {
+    docs:         parseFloat(document.getElementById('docs_per_month').value)    || 0,
+    retrievals:   parseFloat(document.getElementById('retrieval_times').value)   || 0,
+    minsFile:     parseFloat(document.getElementById('mins_file').value)         || 0,
+    minsRetrieve: parseFloat(document.getElementById('mins_retrieve').value)     || 0,
+    minsRoute:    parseFloat(document.getElementById('mins_route').value)        || 0,
+    inquiries:    parseFloat(document.getElementById('inquiries_month').value)   || 0,
+    rate:         parseFloat(document.getElementById('hourly_rate').value)       || 0,
+    printCost:    parseFloat(document.getElementById('print_cost').value)        || 0,
+    storageCost:  parseFloat(document.getElementById('storage_cost').value)      || 0,
+    auditHours:   parseFloat(document.getElementById('audit_hours').value)       || 0,
+    minsInquiry:  parseFloat(document.getElementById('mins_per_inquiry').value)  || 0,
+  };
+
+  const A = ASSUMPTIONS;
+  const annualSolutionCost = A.annualSubscription + (A.implementationCost / A.amortizeYears);
+
+  ['conservative', 'expected', 'aggressive'].forEach(scenario => {
+    const r = A.reduction[scenario];
+
+    // Labor savings (annual)
+    const laborFiling    = (v.docs * v.minsFile     / 60) * 12 * r.filing    * v.rate;
+    const laborRetrieval = (v.docs * v.retrievals * v.minsRetrieve / 60) * 12 * r.retrieval * v.rate;
+    const laborRouting   = (v.docs * v.minsRoute    / 60) * 12 * r.routing   * v.rate;
+    const laborInquiries = (v.inquiries * v.minsInquiry / 60) * 12 * r.inquiries * v.rate;
+    const laborAudit     = v.auditHours * r.audit * v.rate;
+
+    // Hard savings (annual)
+    const hardPrinting = v.docs * v.printCost * 12 * r.printing;
+    const hardStorage  = v.storageCost * 12 * r.storage;
+
+    const totalBenefit  = laborFiling + laborRetrieval + laborRouting + laborInquiries + laborAudit + hardPrinting + hardStorage;
+    const netBenefit    = totalBenefit - annualSolutionCost;
+    const roiPct        = annualSolutionCost > 0 ? netBenefit / annualSolutionCost : 0;
+    const paybackMonths = totalBenefit > 0 ? (annualSolutionCost / totalBenefit) * 12 : 999;
+
+    results[scenario] = {
+      laborFiling, laborRetrieval, laborRouting, laborInquiries, laborAudit,
+      hardPrinting, hardStorage,
+      totalBenefit, netBenefit, roiPct, paybackMonths,
+      annualSolutionCost,
+    };
+  });
+
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  renderResults(currentScenario);
+}
+
+function setScenario(scenario, btn) {
+  currentScenario = scenario;
+  document.querySelectorAll('.scenario-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderResults(scenario);
+}
+
+function fmt(n) {
+  if (n === null || n === undefined || isNaN(n)) return '—';
+  const abs = Math.abs(n);
+  if (abs >= 1000000) return (n < 0 ? '-' : '') + '$' + (abs/1000000).toFixed(1) + 'M';
+  if (abs >= 1000)    return (n < 0 ? '-$' : '$') + abs.toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:0});
+  return (n < 0 ? '-$' : '$') + abs.toFixed(0);
+}
+
+function renderResults(scenario) {
+  const d = results[scenario];
+  if (!d || !d.totalBenefit) return;
+
+  // Hero metrics
+  document.getElementById('r-net-benefit').textContent  = fmt(d.netBenefit);
+  document.getElementById('r-total-savings').textContent = fmt(d.totalBenefit);
+  document.getElementById('r-roi').textContent = (d.roiPct * 100).toFixed(0) + '%';
+  const pb = Math.min(d.paybackMonths, 99).toFixed(1);
+  document.getElementById('r-payback').textContent = pb + ' mo';
+
+  // Payback bar (scale to 12 months max)
+  const pct = Math.min(100, (d.paybackMonths / 12) * 100);
+  const colors = { conservative: '#5a8f6a', expected: '#c8963c', aggressive: '#c45c3a' };
+  document.getElementById('payback-bar').style.width = pct + '%';
+  document.getElementById('payback-bar').style.background = colors[scenario];
+  document.getElementById('payback-bar-label').textContent = 'Month ' + Math.min(12, d.paybackMonths).toFixed(1);
+
+  // Breakdown table
+  const rows = [
+    { label: 'Labor savings — filing &amp; indexing',        type: 'labor', value: d.laborFiling },
+    { label: 'Labor savings — search &amp; retrieval',       type: 'labor', value: d.laborRetrieval },
+    { label: 'Labor savings — routing, approvals &amp; sharing', type: 'labor', value: d.laborRouting },
+    { label: 'Labor savings — vendor / partner inquiries',   type: 'labor', value: d.laborInquiries },
+    { label: 'Labor savings — audit document hunting',       type: 'labor', value: d.laborAudit },
+    { label: 'Hard savings — printing &amp; copying',        type: 'hard',  value: d.hardPrinting },
+    { label: 'Hard savings — storage &amp; filing costs',    type: 'hard',  value: d.hardStorage },
+  ];
+
+  const tbody = document.getElementById('breakdown-body');
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td class="row-label">${r.label}</td>
+      <td class="row-value">
+        <span class="tag tag-${r.type}">${r.type === 'labor' ? 'Labor' : 'Hard Cost'}</span>
+      </td>
+      <td class="row-value">${fmt(r.value)}</td>
+    </tr>
+  `).join('') + `
+    <tr class="total-row">
+      <td class="row-label">Total Annual Benefit</td>
+      <td></td>
+      <td class="row-value">${fmt(d.totalBenefit)}</td>
+    </tr>
+    <tr class="total-row">
+      <td class="row-label">Annual Solution Cost (subscription + implementation)</td>
+      <td></td>
+      <td class="row-value" style="color:#c45c3a">(${fmt(d.annualSolutionCost)})</td>
+    </tr>
+    <tr class="total-row">
+      <td class="row-label">Net Annual Benefit</td>
+      <td></td>
+      <td class="row-value" style="color: ${d.netBenefit >= 0 ? 'var(--conservative)' : 'var(--aggressive)'}">${fmt(d.netBenefit)}</td>
+    </tr>
+  `;
+}
+</script>
+</body>
+</html>
